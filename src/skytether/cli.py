@@ -15,7 +15,7 @@ from .models import DEFAULT_DIR, ensure_models
 from .overlay import FpsMeter, Overlay
 from .pipeline import TetherPipeline
 from .recognition import FaceEngine
-from .sources import SourceError, find_cameras, open_source
+from .sources import SourceError, find_cameras, open_source, open_writer
 from .tracking import TRACKERS
 
 REFERENCES = Path("data/references")
@@ -109,10 +109,7 @@ def cmd_run(args) -> int:
                 overlay.draw(frame, result, meter.tick())
                 if args.save:
                     if writer is None:
-                        args.save.parent.mkdir(parents=True, exist_ok=True)
-                        writer = cv2.VideoWriter(
-                            str(args.save), cv2.VideoWriter_fourcc(*"mp4v"),
-                            getattr(source, "fps", 25.0), (frame.shape[1], frame.shape[0]))
+                        writer = open_writer(args.save, getattr(source, "fps", 25.0), frame)
                     writer.write(frame)
                 if not args.no_display:
                     cv2.imshow("SkyTether", frame)

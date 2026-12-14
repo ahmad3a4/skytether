@@ -8,7 +8,7 @@ import cv2
 
 from .overlay import AMBER, DARK, FONT, GREEN, RED
 from .recognition import FaceEngine
-from .sources import CameraSource
+from .sources import CameraSource, open_writer
 
 POSES = [
     ("front", "Look straight at the camera"),
@@ -83,8 +83,6 @@ def enroll(engine: FaceEngine, folder: Path, camera: int | None = None) -> int:
 
 def record(path: Path, seconds: float = 30, camera: int | None = None) -> int:
     """Record an unannotated clip for offline evaluation. Returns the number of frames."""
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
     frames = []
     writer, count, start = None, 0, None
     window = "SkyTether: record"
@@ -97,10 +95,7 @@ def record(path: Path, seconds: float = 30, camera: int | None = None) -> int:
                 # Cameras often misreport their frame rate, so measure it for a second first.
                 frames.append(frame)
                 if elapsed >= 1:
-                    fps = (len(frames) - 1) / elapsed
-                    size = (frame.shape[1], frame.shape[0])
-                    writer = cv2.VideoWriter(
-                        str(path), cv2.VideoWriter_fourcc(*"mp4v"), fps, size)
+                    writer = open_writer(path, (len(frames) - 1) / elapsed, frame)
                     for buffered in frames:
                         writer.write(buffered)
                     count, frames = len(frames), []

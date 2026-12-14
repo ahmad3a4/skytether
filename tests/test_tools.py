@@ -5,7 +5,9 @@ import numpy as np
 import pytest
 
 from skytether import capture, cli, evaluation
-from skytether.sources import CameraSource
+from skytether.sources import CameraSource, SourceError, open_writer
+
+RealCapture = cv2.VideoCapture  # the press fixture replaces it
 
 FACE = (520, 220, 240, 280)  # large and centred
 
@@ -86,8 +88,24 @@ def test_recording_is_saved(press, tmp_path):
     press("." * 10_000)
     path = tmp_path / "clip.mp4"
     frames = capture.record(path, seconds=1.2)
-    assert frames > 1
+    video = RealCapture(str(path))
+    assert int(video.get(cv2.CAP_PROP_FRAME_COUNT)) == frames > 1
+    video.release()
+
+
+@pytest.mark.parametrize("fps", [0.2, 29.97, 1019.27])
+def test_any_measured_frame_rate_can_be_written(fps, tmp_path):
+    path = tmp_path / "new" / "clip.mp4"
+    frame = np.zeros((48, 64, 3), np.uint8)
+    writer = open_writer(path, fps, frame)
+    writer.write(frame)
+    writer.release()
     assert path.stat().st_size > 0
+
+
+def test_an_unwritable_video_is_reported(tmp_path):
+    with pytest.raises(SourceError, match="Could not write"):
+        open_writer(tmp_path, 30, np.zeros((48, 64, 3), np.uint8))  # a folder, not a file
 
 
 def test_run_uses_the_window_and_keys(press, engine, monkeypatch, capsys):

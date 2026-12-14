@@ -139,6 +139,19 @@ class AirSimSource:
         raise SourceError("AirSim stopped delivering images.")
 
 
+def open_writer(path: Path, fps: float, frame: np.ndarray):
+    """Open an .mp4 for frames shaped like `frame`. OpenCV itself fails without an error."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    size = (frame.shape[1], frame.shape[0])
+    # MPEG-4 cannot store an arbitrary measured rate such as 1019.27.
+    rate = min(max(round(fps), 1), 120)
+    writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), rate, size)
+    if not writer.isOpened():
+        raise SourceError(f"Could not write a video to {path}. Use a file name ending in .mp4.")
+    return writer
+
+
 def open_source(spec: str = "auto", mirror: bool = True):
     """Open "auto", a camera number, "airsim" or the path of a video file."""
     if spec == "auto":
