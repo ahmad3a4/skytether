@@ -1,0 +1,26 @@
+# Personal data: enrolled faces and recordings never belong in the repo
+data/
+_original/
+
+# Model weights are downloaded on first run
+models/
+
+# Generated output
+runs/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

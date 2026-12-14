@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" role="img" aria-label="SkyTether: one face, one lock">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b1424"/>
+      <stop offset="1" stop-color="#16304a"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#48d660" stop-opacity=".30"/>
+      <stop offset="1" stop-color="#48d660" stop-opacity=".03"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="360" rx="18" fill="url(#sky)"/>
+
+  <!-- field of view -->
+  <path d="M990 112 L908 322 H1072 Z" fill="url(#beam)"/>
+
+  <!-- drone -->
+  <g stroke="#e8f0f8" stroke-linecap="round" fill="none">
+    <path d="M926 76 L966 88 M1054 76 L1014 88" stroke-width="7"/>
+    <path d="M926 76 V64 M1054 76 V64" stroke-width="6"/>
+    <path d="M890 62 H962 M1018 62 H1090" stroke-width="5" opacity=".75"/>
+    <path d="M972 104 L960 120 M1008 104 L1020 120" stroke-width="5"/>
+  </g>
+  <rect x="960" y="76" width="60" height="28" rx="13" fill="#e8f0f8"/>
+  <circle cx="990" cy="104" r="11" fill="#0b1424" stroke="#48d660" stroke-width="4"/>
+
+  <!-- other people -->
+  <g fill="#5d7690">
+    <circle cx="812" cy="248" r="17"/><path d="M780 322 v-22 a32 32 0 0 1 64 0 v22 z"/>
+    <circle cx="1168" cy="248" r="17"/><path d="M1136 322 v-22 a32 32 0 0 1 64 0 v22 z"/>
+  </g>
+
+  <!-- the one it follows -->
+  <g fill="#e8f0f8">
+    <circle cx="990" cy="236" r="20"/><path d="M953 322 v-24 a37 37 0 0 1 74 0 v24 z"/>
+  </g>
+  <path d="M944 220 V202 H962 M1018 202 H1036 V220 M1036 274 V292 H1018 M962 292 H944 V274"
+        fill="none" stroke="#48d660" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M990 122 V194" stroke="#48d660" stroke-width="3" stroke-dasharray="3 9" stroke-linecap="round"/>
+
+  <path d="M740 322 H1230" stroke="#5d7690" stroke-width="2" opacity=".6"/>
+
+  <g font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+    <text x="72" y="176" font-size="92" font-weight="700" letter-spacing="-2.5" fill="#f4f8fc">Sky<tspan fill="#48d660">Tether</tspan></text>
+    <text x="77" y="226" font-size="27" fill="#b4c6d8">A drone camera that knows one face</text>
+    <text x="77" y="262" font-size="27" fill="#b4c6d8">and locks onto nobody else.</text>
+  </g>
+</svg>
