@@ -43,6 +43,6 @@
   <g font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
     <text x="72" y="176" font-size="92" font-weight="700" letter-spacing="-2.5" fill="#f4f8fc">Sky<tspan fill="#48d660">Tether</tspan></text>
     <text x="77" y="226" font-size="27" fill="#b4c6d8">A drone camera that knows one face</text>
-    <text x="77" y="262" font-size="27" fill="#b4c6d8">and locks onto nobody else.</text>
+    <text x="77" y="262" font-size="27" fill="#b4c6d8">and follows nobody else.</text>
   </g>
 </svg>

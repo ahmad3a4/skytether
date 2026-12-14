@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "skytether"
-version = "1.0.0"
-description = "A drone camera that recognises one enrolled person and stays locked on them."
+version = "1.1.0"
+description = "A drone camera that recognises one enrolled person, locks on and follows them."
 readme = "README.md"
 requires-python = ">=3.8"
 license = { text = "MIT" }
 authors = [{ name = "Ahmad Yaseen" }]
-keywords = ["drone", "computer-vision", "face-recognition", "object-tracking", "opencv", "airsim"]
+keywords = ["drone", "computer-vision", "face-recognition", "object-tracking", "opencv", "airsim", "ardupilot", "mavlink"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Topic :: Scientific/Engineering :: Image Recognition",
@@ -19,7 +19,8 @@ classifiers = [
 dependencies = ["numpy>=1.21", "opencv-contrib-python>=4.8"]
 
 [project.optional-dependencies]
-dev = ["pytest>=7", "ruff>=0.6"]
+fly = ["pymavlink>=2.4.40", "pyserial>=3.5"]
+dev = ["pytest>=7", "ruff>=0.6", "pymavlink>=2.4.40"]
 
 [project.scripts]
 skytether = "skytether.cli:main"
@@ -33,6 +34,7 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["scripts"]  # the flight simulation is tested too
 markers = ["models: needs the ONNX model weights (downloaded on first use)"]
 
 [tool.ruff]

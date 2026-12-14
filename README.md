@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/banner.svg" alt="SkyTether: a drone camera that knows one face and locks onto nobody else">
+  <img src="docs/assets/banner.svg" alt="SkyTether: a drone camera that knows one face and follows nobody else">
 </p>
 
 <p align="center">
@@ -9,9 +9,9 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-48d660" alt="MIT license"></a>
 </p>
 
-SkyTether is the vision system for a drone that should film one particular person. Show it your face
-once. It then picks you out of a group, locks on, and keeps tracking you as you move around, back away
-and turn your head. It runs in real time on an ordinary CPU.
+SkyTether lets a drone follow one particular person. Show it your face once. It then picks you out of
+a group, locks on, and flies an ArduPilot copter to keep you in the picture at a safe distance. The
+vision runs in real time on an ordinary CPU, and works on its own with any webcam or video.
 
 <p align="center">
   <img src="docs/assets/demo.webp" alt="The camera sweeps across seven astronauts, marks six as unknown and locks onto the one enrolled person">
@@ -22,8 +22,11 @@ and turn your head. It runs in real time on an ordinary CPU.
 
 - **Locks onto a person, not a position.** Three matches are needed to lock. After that, every
   visible face is checked twice a second, and the lock is released if a stranger has taken your place.
-- **You can look away.** An object tracker follows your head and shoulders, so the lock lasts up to
-  10 seconds without seeing your face.
+- **You can look away.** An object tracker follows your head and shoulders, so the lock can last up
+  to 10 seconds without seeing your face.
+- **Follows with care.** The drone moves only while your face is freshly confirmed, aims to stay
+  5 metres away, backs off when you approach, and hovers when in doubt. The pilot takes over by
+  switching mode.
 - **Recognises distant faces.** Small faces are enlarged and checked again. At 15 pixels wide, that
   takes recognition from 56% to 89% of frames.
 - **Webcam, video file or AirSim drone.** The same pipeline runs on all three.
@@ -67,6 +70,23 @@ flowchart TD
 The lock is also released if the target is lost for 2 seconds, or if the face has not been confirmed
 for 10. [How it works](docs/how-it-works.md) explains each step and the settings behind it.
 
+## Flying
+
+<p align="center">
+  <img src="docs/assets/follow.webp" alt="Simulated drone view: the drone turns and flies after the enrolled person, past three strangers, with a map of its path">
+</p>
+<p align="center"><sub>Simulated flight. The rendered view is all the pipeline sees; its MAVLink commands move a model copter. White is the drone, green the enrolled person, red the strangers.</sub></p>
+
+```sh
+pip install -e ".[fly]"
+skytether follow --dry-run                           # show the commands, send nothing
+skytether follow --vehicle udp:127.0.0.1:14550       # fly, in GUIDED mode
+```
+
+> [!CAUTION]
+> Following has been tested with a model copter only, not in ArduPilot's simulator and not on a real
+> drone. Read [Flying](docs/flying.md) before connecting anything with propellers.
+
 ## Results
 
 **Telling people apart.** The enrolled person was filmed for 30 seconds moving around a room (588
@@ -99,6 +119,11 @@ held to the end.
 | `csrt` (default) | 32 ms | Held throughout |
 | `kcf` | 12 ms | Lost once, for about 2 seconds |
 
+**Following.** In the 36-second simulated flight above, the estimated distance was off by 0.17 m on
+average, the person stayed within 7° of the centre once the drone had turned to them, and the drone
+never came closer than 3.8 m. The model has no wind and a person of known size, so expect worse
+outdoors.
+
 **Read these with care.** Only one person has been enrolled in these tests, in one room. The
 strangers are from a different camera, which makes them easier to tell apart than people filmed in
 the same place. Measure your own setup with `skytether benchmark`.
@@ -108,7 +133,8 @@ the same place. Measure your own setup with `skytether benchmark`.
 | Command | What it does |
 |---------|--------------|
 | `skytether enroll` | Photographs you in five poses |
-| `skytether run` | Tracks the enrolled person |
+| `skytether run` | Tracks the enrolled person on screen |
+| `skytether follow` | Flies an ArduPilot drone after them |
 | `skytether cameras` | Lists the available cameras |
 | `skytether record` | Records a clip for testing |
 | `skytether test-video FILE` | Reports detection, matching and speed on a video |
@@ -148,6 +174,8 @@ src/skytether/
 ├── pipeline.py      search, lock and verify: the core logic
 ├── recognition.py   face detection and matching
 ├── tracking.py      object trackers and box geometry
+├── follow.py        flight control: when to move, and how fast
+├── vehicle.py       MAVLink link to ArduPilot
 ├── sources.py       webcam, video file and AirSim
 ├── overlay.py       on-screen display
 ├── capture.py       enrolment and recording
@@ -155,23 +183,25 @@ src/skytether/
 ├── models.py        model download and verification
 ├── config.py        every setting in one place
 └── cli.py           the skytether command
-tests/               state machine, units, and end to end with real models
-scripts/             demo and distance benchmark
-docs/                design notes and AirSim setup
+tests/               state machine, flight safety, and end to end with real models
+scripts/             flight simulation, demo and distance benchmark
+docs/                design notes, flying guide and AirSim setup
 ```
 
 ## Limitations
 
-- **It does not fly the drone.** SkyTether reports where the person is. Turning that into flight
-  commands is the next step.
+- **It has not flown for real.** The follow controller has only been tested on a model copter.
+- **It does not see obstacles.** It also flies backwards blind when you walk towards it.
+- **It needs a clear view of your face.** At 1280×720, recognition gets unreliable beyond about 9 m.
 - **It is not a security system.** There is no liveness check, so a photo of your face can fool it.
 - **It tracks one enrolled person at a time.**
 - **The AirSim source is untested in the simulator.** It is covered by tests with a simulated client.
 
 ## Roadmap
 
-- [ ] Follow controller: keep the target centred and at a set distance in AirSim
-- [ ] Test on footage from a real drone
+- [x] Follow controller for ArduPilot
+- [ ] Test following in ArduPilot SITL, then on a real drone
+- [ ] Measure speed on a Raspberry Pi
 - [ ] Evaluate with more enrolled people, and with strangers filmed by the same camera
 
 ## Responsible use

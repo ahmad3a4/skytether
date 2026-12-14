@@ -39,6 +39,7 @@ class FrameResult:
     faces: list[ScoredFace] = field(default_factory=list)  # faces examined in this frame
     zooms: list[ZoomCheck] = field(default_factory=list)
     event: str | None = None  # set on the frame where the lock is gained or lost
+    confirmed: Face | None = None  # the enrolled person's face, if verified in this very frame
 
 
 class TetherPipeline:
@@ -99,6 +100,7 @@ class TetherPipeline:
             self._last_identity = self._last_verify = now
             self._anchor(frame, best.face, now)
             result.target = self._target
+            result.confirmed = best.face
             result.event = f"Locked on (score {best.score:.2f})"
         return result
 
@@ -174,6 +176,7 @@ class TetherPipeline:
         if best is not None and best.score >= cfg.match_threshold:
             self._rejections = 0
             self._last_identity = now
+            result.confirmed = best.face
             # Correct the tracker when it has drifted away from the confirmed face.
             if self._tracker is None or iou(self._target, target_box(best.face.box)) < 0.5:
                 self._anchor(frame, best.face, now)

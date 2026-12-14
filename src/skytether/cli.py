@@ -11,12 +11,14 @@ import cv2
 
 from . import capture, evaluation
 from .config import Config
+from .follow import FollowConfig, Follower, Pilot, describe
 from .models import DEFAULT_DIR, ensure_models
 from .overlay import FpsMeter, Overlay
 from .pipeline import TetherPipeline
 from .recognition import FaceEngine
 from .sources import SourceError, find_cameras, open_source, open_writer
 from .tracking import TRACKERS
+from .vehicle import Vehicle, VehicleError
 
 REFERENCES = Path("data/references")
 
@@ -38,14 +40,37 @@ def build_parser() -> argparse.ArgumentParser:
     threshold.add_argument("--threshold", type=float, default=defaults.match_threshold,
                            help="match threshold, higher is stricter (default: %(default)s)")
 
-    run = commands.add_parser("run", parents=[common, threshold], help="track the enrolled person")
-    run.add_argument("--source", default="auto",
-                     help='"auto", a camera number, a video file or "airsim" (default: auto)')
-    run.add_argument("--tracker", choices=TRACKERS, default=defaults.tracker)
-    run.add_argument("--save", type=Path, metavar="FILE", help="write the annotated video (.mp4)")
-    run.add_argument("--no-display", action="store_true", help="run without a window")
-    run.add_argument("--no-mirror", action="store_true", help="do not mirror the webcam image")
+    tracking = argparse.ArgumentParser(add_help=False, parents=[common, threshold])
+    tracking.add_argument("--source", default="auto",
+                          help='"auto", a camera number, a video file or "airsim" (default: auto)')
+    tracking.add_argument("--tracker", choices=TRACKERS, default=defaults.tracker)
+    tracking.add_argument("--save", type=Path, metavar="FILE",
+                          help="write the annotated video (.mp4)")
+    tracking.add_argument("--no-display", action="store_true", help="run without a window")
+
+    run = commands.add_parser("run", parents=[tracking], help="track the enrolled person")
+    run.add_argument("--no-mirror", dest="mirror", action="store_false",
+                     help="do not mirror the webcam image")
     run.set_defaults(handler=cmd_run)
+
+    fly = FollowConfig()
+    follow = commands.add_parser("follow", parents=[tracking],
+                                 help="fly an ArduPilot drone after the enrolled person")
+    target = follow.add_mutually_exclusive_group(required=True)
+    target.add_argument("--vehicle", metavar="ADDRESS",
+                        help="MAVLink address, such as udp:127.0.0.1:14550 or /dev/serial0")
+    target.add_argument("--dry-run", action="store_true",
+                        help="show the commands without connecting to a drone")
+    follow.add_argument("--baud", type=int, default=921600, help="for a serial address")
+    follow.add_argument("--distance", type=float, default=fly.distance, metavar="M",
+                        help="metres to keep from the person (default: %(default)s)")
+    follow.add_argument("--fov", type=float, default=fly.fov, metavar="DEG",
+                        help="horizontal field of view of the camera (default: %(default)s)")
+    follow.add_argument("--min-altitude", type=float, default=fly.min_altitude, metavar="M",
+                        help="never descend below this (default: %(default)s)")
+    follow.add_argument("--max-altitude", type=float, default=fly.max_altitude, metavar="M")
+    # A mirrored image would make the drone turn away from the person.
+    follow.set_defaults(handler=cmd_follow, mirror=False)
 
     enroll = commands.add_parser("enroll", parents=[common, camera],
                                  help="photograph the person to follow")
@@ -94,19 +119,25 @@ def load_engine(args) -> FaceEngine:
     return engine
 
 
-def cmd_run(args) -> int:
-    config = Config(match_threshold=args.threshold, tracker=args.tracker)
+def track(args, config: Config, control=None) -> None:
+    """Run the pipeline on a source. `control(result, frame_shape, now)` returns a status line."""
     pipeline = TetherPipeline(load_engine(args), config)
     overlay = Overlay(config)
     meter = FpsMeter()
     writer = None
+    status, reported_at = None, -1.0
     try:
-        with open_source(args.source, mirror=not args.no_mirror) as source:
+        with open_source(args.source, mirror=args.mirror) as source:
             for frame, now in source:
                 result = pipeline.process(frame, now)
                 if result.event:
                     print(f"[{now:8.2f}s] {result.event}")
-                overlay.draw(frame, result, meter.tick())
+                if control is not None:
+                    status = control(result, frame.shape, now)
+                    if now - reported_at >= 1:
+                        print(f"[{now:8.2f}s] {status}")
+                        reported_at = now
+                overlay.draw(frame, result, meter.tick(), status)
                 if args.save:
                     if writer is None:
                         writer = open_writer(args.save, getattr(source, "fps", 25.0), frame)
@@ -124,6 +155,42 @@ def cmd_run(args) -> int:
             writer.release()
         if not args.no_display:
             cv2.destroyAllWindows()
+
+
+def cmd_run(args) -> int:
+    track(args, Config(match_threshold=args.threshold, tracker=args.tracker))
+    return 0
+
+
+def cmd_follow(args) -> int:
+    try:
+        follow = FollowConfig(distance=args.distance, fov=args.fov,
+                              min_altitude=args.min_altitude, max_altitude=args.max_altitude)
+    except ValueError as error:
+        raise SourceError(str(error)) from error
+    # Moving towards someone needs fresher confirmation than tracking them on screen.
+    config = Config(match_threshold=args.threshold, tracker=args.tracker, verify_interval=0.25)
+
+    if args.dry_run:
+        follower = Follower(follow)
+        altitude = (follow.min_altitude + follow.max_altitude) / 2
+        print("Dry run: commands are shown, not sent.")
+        track(args, config, lambda result, shape, now: "DRY RUN   " + describe(
+            follower.update(result, shape, now, altitude)))
+        return 0
+
+    if args.source not in ("auto", "airsim") and not args.source.isdigit():
+        raise SourceError("Refusing to fly from a recorded video. Add --dry-run to preview it.")
+    print(f"Waiting for the flight controller on {args.vehicle} ...")
+    vehicle = Vehicle(args.vehicle, args.baud)
+    pilot = Pilot(vehicle, follow)
+    try:
+        print("Connected. Fly to a safe height and switch to GUIDED to start following. "
+              "Any other mode takes control back.")
+        track(args, config, pilot.step)
+    finally:
+        pilot.stop()
+        vehicle.close()
     return 0
 
 
@@ -187,7 +254,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return args.handler(args)
-    except SourceError as error:
+    except (SourceError, VehicleError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
     except KeyboardInterrupt:

@@ -27,8 +27,9 @@ class Overlay:
         self._preview_color = CYAN
         self._preview_age = 0
 
-    def draw(self, frame: np.ndarray, result: FrameResult, fps: float | None = None) -> np.ndarray:
-        """Draw on `frame` in place and return it."""
+    def draw(self, frame: np.ndarray, result: FrameResult, fps: float | None = None,
+             status: str | None = None) -> np.ndarray:
+        """Draw on `frame` in place and return it. `status` is shown along the bottom."""
         unit = max(frame.shape[0] / 720, 0.5)
         line = max(1, round(2 * unit))
         locked = result.state is State.LOCKED
@@ -57,6 +58,8 @@ class Overlay:
         cv2.rectangle(frame, (0, 0), (tw + pad * 4, th + pad * 2), DARK, -1)
         cv2.circle(frame, (pad + pad // 2, pad + th // 2), pad // 2, color, -1, cv2.LINE_AA)
         cv2.putText(frame, text, (pad * 3, pad + th), FONT, 0.7 * unit, color, line, cv2.LINE_AA)
+        if status:
+            self._label(frame, status, (0, frame.shape[0], 0, 0), color, unit)
         return frame
 
     def _draw_preview(self, frame, result, unit):

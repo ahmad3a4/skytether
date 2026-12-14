@@ -1,8 +1,8 @@
 # Using AirSim
 
 SkyTether can read the front camera of a multirotor in
-[Microsoft AirSim](https://github.com/microsoft/AirSim). It only reads images. It does not send
-flight commands.
+[Microsoft AirSim](https://github.com/microsoft/AirSim). It only reads images. To fly
+an ArduPilot drone, see [Flying](flying.md).
 
 AirSim is no longer maintained, and its Python client depends on packages that do not work on
 recent Python versions. Use **Python 3.8** for this source:
