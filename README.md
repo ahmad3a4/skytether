@@ -22,8 +22,8 @@ and turn your head. It runs in real time on an ordinary CPU.
 
 - **Locks onto a person, not a position.** Three matches are needed to lock. After that, every
   visible face is checked twice a second, and the lock is released if a stranger has taken your place.
-- **You can turn around.** An object tracker follows your head and shoulders. Not seeing your face
-  is never held against you.
+- **You can look away.** An object tracker follows your head and shoulders, so the lock lasts up to
+  10 seconds without seeing your face.
 - **Recognises distant faces.** Small faces are enlarged and checked again. At 15 pixels wide, that
   takes recognition from 56% to 89% of frames.
 - **Webcam, video file or AirSim drone.** The same pipeline runs on all three.
@@ -52,12 +52,13 @@ press <kbd>R</kbd> to release the lock and <kbd>Q</kbd> to quit.
 ## How it works
 
 ```mermaid
-flowchart LR
-    S["Webcam, video<br>or AirSim"] --> D["Detect faces<br>(YuNet)"]
-    D --> R{"Enrolled<br>person?<br>(SFace)"}
-    R -- "too small to tell" --> Z["Enlarge 4×"] --> R
-    R -- no --> D
-    R -- "3 matches" --> T["Track head and<br>shoulders (CSRT)"]
+flowchart TD
+    S["Frame from webcam, video or AirSim"] --> D["Detect faces (YuNet)"]
+    D --> R{"Enrolled person?<br>(SFace)"}
+    R -- "too small to tell" --> Z["Enlarge 4× and retry"]
+    Z --> R
+    R -- "no" --> D
+    R -- "yes, 3 times" --> T["Locked: track head and shoulders (CSRT)"]
     T -- "twice a second" --> V{"Whose face<br>is visible?"}
     V -- "theirs, or none" --> T
     V -- "a stranger's, 3 times" --> D
